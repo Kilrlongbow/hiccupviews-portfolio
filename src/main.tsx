@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import 'lenis/dist/lenis.css';
 
 // Legacy design system carried over from V1 (global, class-based).
 import './styles/reset.css';

@@ -12,6 +12,7 @@ import {
 import { sphereImages } from '../data/sphereImages';
 import { heroSlides } from '../data/heroSlides';
 import Lightbox from './Lightbox';
+import { isAtPageTop, lockScroll, scrollPageTo, unlockScroll } from '../lib/scrollLock';
 
 type Phase = 'scatter' | 'line' | 'circle';
 
@@ -348,10 +349,10 @@ export default function ScrollHero() {
       virtualScroll.set(600);
       return;
     }
-    window.scrollTo(0, 0);
+    scrollPageTo(0);
     engagedRef.current = true;
     setEngaged(true);
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     const toLine = animate(intro, 1, { delay: 0.5, duration: 1.6, ease: INTRO_EASE });
     let toCircle: ReturnType<typeof animate> | undefined;
     const t1 = setTimeout(() => setPhase('line'), 500);
@@ -364,7 +365,7 @@ export default function ScrollHero() {
       clearTimeout(t2);
       toLine.stop();
       toCircle?.stop();
-      document.body.style.overflow = '';
+      unlockScroll();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -421,16 +422,16 @@ export default function ScrollHero() {
     const releaseDown = () => {
       engagedRef.current = false;
       setEngaged(false);
-      document.body.style.overflow = '';
+      unlockScroll();
       const h = containerRef.current?.offsetHeight ?? window.innerHeight;
-      window.scrollTo({ top: h, behavior: 'smooth' });
+      scrollPageTo(h, true);
     };
 
     const reengage = () => {
       engagedRef.current = true;
       setEngaged(true);
-      document.body.style.overflow = 'hidden';
-      window.scrollTo(0, 0);
+      scrollPageTo(0);
+      lockScroll();
     };
 
     const advance = (delta: number) => {
@@ -447,7 +448,7 @@ export default function ScrollHero() {
     const onWheel = (e: WheelEvent) => {
       if (lightboxOpenRef.current) return; // lightbox owns input while open
       if (!engagedRef.current) {
-        if (e.deltaY < 0 && window.scrollY <= 0) {
+        if (e.deltaY < 0 && isAtPageTop()) {
           reengage();
           e.preventDefault();
         }
@@ -499,7 +500,7 @@ export default function ScrollHero() {
       const delta = touchY - y;
       touchY = y;
       if (!engagedRef.current) {
-        if (delta < 0 && window.scrollY <= 0) {
+        if (delta < 0 && isAtPageTop()) {
           reengage();
           e.preventDefault();
         }
@@ -560,9 +561,9 @@ export default function ScrollHero() {
   const skip = () => {
     engagedRef.current = false;
     setEngaged(false);
-    document.body.style.overflow = '';
+    unlockScroll();
     const h = containerRef.current?.offsetHeight ?? window.innerHeight;
-    window.scrollTo({ top: h, behavior: 'smooth' });
+    scrollPageTo(h, true);
   };
 
   /* --- lightbox: keep ref in sync; re-assert scroll lock on close while engaged --- */
@@ -572,7 +573,7 @@ export default function ScrollHero() {
     // Lightbox restores body.overflow='' on close; if the hero is still engaged,
     // re-assert the scroll lock so the page can't leak-scroll behind it.
     if (!open && engagedRef.current) {
-      document.body.style.overflow = 'hidden';
+      lockScroll();
     }
   }, [lightboxIndex]);
 

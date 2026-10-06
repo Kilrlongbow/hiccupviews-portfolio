@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import ScrollAssembleText from '../components/ScrollAssembleText';
 
 interface ServiceBlock {
   num: string;
@@ -88,7 +89,7 @@ export default function Services() {
       </div>
 
       <div className="services-cta reveal">
-        <h2>Every project starts with a conversation.</h2>
+        <ScrollAssembleText text="Every project starts with a conversation." />
         <p>
           Tell us about your upcoming event or project and we'll put together a custom proposal
           tailored to your needs.

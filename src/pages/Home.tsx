@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import ScrollHero from '../components/ScrollHero';
+import ScrollAssembleText from '../components/ScrollAssembleText';
 
 const SERVICES = [
   {
@@ -46,11 +47,7 @@ export default function Home() {
           >
             <div className="featured-intro-text">
               <p className="section-label reveal">What We Do</p>
-              <h2 className="reveal reveal-delay-1">
-                Photography for every
-                <br />
-                moment that matters
-              </h2>
+              <ScrollAssembleText text={['Photography for every', 'moment that matters']} />
             </div>
             <Link to="/services" className="btn btn--dark reveal reveal-delay-2">
               All Services
@@ -123,12 +120,10 @@ export default function Home() {
       >
         <div className="container">
           <p className="section-label reveal">Let's Create</p>
-          <h2
-            className="reveal reveal-delay-1"
+          <ScrollAssembleText
+            text="Ready to tell your story through images?"
             style={{ maxWidth: 600, marginInline: 'auto', marginBottom: '1.5rem' }}
-          >
-            Ready to tell your story through images?
-          </h2>
+          />
           <p
             className="reveal reveal-delay-2"
             style={{ maxWidth: 440, marginInline: 'auto', marginBottom: '2.5rem' }}

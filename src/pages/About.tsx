@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import ScrollAssembleText from '../components/ScrollAssembleText';
 
 export default function About() {
   return (
@@ -119,7 +120,7 @@ export default function About() {
       <section className="about-cta" aria-label="Call to action">
         <div className="about-cta-content container reveal">
           <p className="section-label">Let's Collaborate</p>
-          <h2 style={{ marginBottom: '1rem' }}>Let's work together.</h2>
+          <ScrollAssembleText text="Let's work together." style={{ marginBottom: '1rem' }} />
           <p>
             Whether you have a brief or just an idea, get in touch and let's build something worth
             remembering.

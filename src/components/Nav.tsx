@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useScrolled } from '../hooks/useScrolled';
+import { lockScroll, unlockScroll } from '../lib/scrollLock';
 
 const LINKS = [
   { to: '/portfolio', label: 'Portfolio' },
@@ -25,14 +26,15 @@ export default function Nav() {
 
   // Lock body scroll + close on Escape while the overlay is open.
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : '';
+    if (!menuOpen) return;
+    lockScroll();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMenuOpen(false);
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      unlockScroll();
     };
   }, [menuOpen]);
 

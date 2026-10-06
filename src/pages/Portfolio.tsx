@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import AlbumStack from '../components/AlbumStack';
 import { albums } from '../data/albums';
+import ScrollAssembleText from '../components/ScrollAssembleText';
 
 export default function Portfolio() {
   return (
@@ -42,12 +43,10 @@ export default function Portfolio() {
       >
         <div className="container">
           <p className="section-label reveal">Work With Us</p>
-          <h2
-            className="reveal reveal-delay-1"
+          <ScrollAssembleText
+            text="Want your story added to this collection?"
             style={{ maxWidth: 500, marginInline: 'auto', marginBottom: '1.5rem' }}
-          >
-            Want your story added to this collection?
-          </h2>
+          />
           <Link to="/contact" className="btn btn--primary reveal reveal-delay-2">
             Get in Touch
           </Link>

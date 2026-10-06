@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { lockScroll, unlockScroll } from '../lib/scrollLock';
 
 export interface LightboxPhoto {
   src: string;
@@ -35,10 +36,10 @@ export default function Lightbox({ photos, index, onClose, onNavigate }: Lightbo
       if (e.key === 'ArrowRight') go(current + 1);
     };
     document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      unlockScroll();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, current, photos.length]);

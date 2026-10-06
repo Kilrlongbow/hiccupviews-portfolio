@@ -182,7 +182,7 @@ export default function AlbumStack({
 
   return (
     <div className="album-stack">
-      <div className="album-stack-viewport" ref={containerRef}>
+      <div className="album-stack-viewport" ref={containerRef} data-lenis-prevent-wheel>
         {cards.map((photo, index) => {
           if (!isVisible(index)) return null;
           const style = getCardStyle(index);
