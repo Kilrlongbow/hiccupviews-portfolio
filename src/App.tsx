@@ -16,7 +16,7 @@ export default function App() {
   return (
     // Site-wide smooth wheel scrolling. Touch stays native; Lenis also turns
     // itself off for prefers-reduced-motion.
-    <ReactLenis root options={{ lerp: 0.1, smoothWheel: true }}>
+    <ReactLenis root options={{ lerp: 0.08, smoothWheel: true }}>
       <Site />
     </ReactLenis>
   );

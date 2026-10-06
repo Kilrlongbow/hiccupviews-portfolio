@@ -1,5 +1,12 @@
 import { CSSProperties, Fragment, useRef } from 'react';
-import { motion, MotionValue, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import {
+  motion,
+  MotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 
 type Props = {
   /** Heading text; pass an array for explicit line breaks. */
@@ -9,21 +16,25 @@ type Props = {
   style?: CSSProperties;
 };
 
-// Horizontal spread / tilt per character of distance from the line's centre.
-const SPREAD = 50;
+// Outermost letters start this far out / this tilted; inner letters scale down
+// linearly, so long headings stay as calm as short ones.
+const MAX_SHIFT = 220; // px
+const MAX_TILT = 75; // deg
 
 type CharProps = {
   char: string;
-  offset: number; // index minus the line's centre index
+  spread: number; // -1 (left edge) .. 1 (right edge)
   progress: MotionValue<number>;
 };
 
-function Char({ char, offset, progress }: CharProps) {
-  const x = useTransform(progress, [0, 1], [offset * SPREAD, 0]);
-  const rotateX = useTransform(progress, [0, 1], [offset * SPREAD, 0]);
-  const opacity = useTransform(progress, [0, 0.6], [0, 1]);
+function Char({ char, spread, progress }: CharProps) {
+  const x = useTransform(progress, [0, 1], [spread * MAX_SHIFT, 0]);
+  const rotateX = useTransform(progress, [0, 1], [Math.abs(spread) * MAX_TILT, 0]);
+  const opacity = useTransform(progress, [0, 0.5], [0, 1]);
   return (
-    <motion.span style={{ display: 'inline-block', x, rotateX, opacity }}>{char}</motion.span>
+    <motion.span style={{ display: 'inline-block', x, rotateX, opacity, willChange: 'transform' }}>
+      {char}
+    </motion.span>
   );
 }
 
@@ -40,6 +51,8 @@ export default function ScrollAssembleText({ text, as = 'h2', className, style }
     // Assemble while the heading travels from the bottom edge to just above centre.
     offset: ['start 95%', 'start 55%'],
   });
+  // Light spring on top of the scroll position so letters settle softly.
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: 0.5 });
 
   const lines = Array.isArray(text) ? text : [text];
   const label = lines.join(' ');
@@ -61,7 +74,7 @@ export default function ScrollAssembleText({ text, as = 'h2', className, style }
   return (
     <Tag ref={ref} className={className} style={{ perspective: 500, ...style }} aria-label={label}>
       {lines.map((line, li) => {
-        const center = Math.floor(line.length / 2);
+        const center = (line.length - 1) / 2;
         let index = 0;
         return (
           <Fragment key={li}>
@@ -80,8 +93,8 @@ export default function ScrollAssembleText({ text, as = 'h2', className, style }
                       <Char
                         key={ci}
                         char={char}
-                        offset={start + ci - center}
-                        progress={scrollYProgress}
+                        spread={center > 0 ? (start + ci - center) / center : 0}
+                        progress={progress}
                       />
                     ))}
                   </span>

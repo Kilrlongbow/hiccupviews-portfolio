@@ -15,11 +15,6 @@ export function setLenis(instance: Lenis | undefined): void {
   else lenis?.start();
 }
 
-/** True at the top of the page, or when a Lenis glide is already heading there. */
-export function isAtPageTop(): boolean {
-  return window.scrollY <= 0 || (lenis !== undefined && lenis.targetScroll <= 0);
-}
-
 export function lockScroll(): void {
   locked = true;
   document.body.style.overflow = 'hidden';
@@ -32,11 +27,31 @@ export function unlockScroll(): void {
   lenis?.start();
 }
 
-/** Scroll the page, through Lenis when it is running. */
-export function scrollPageTo(top: number, smooth = false): void {
+/** Jump the page to a position (no animation). */
+export function scrollPageTo(top: number): void {
+  if (lenis && !locked) lenis.scrollTo(top, { immediate: true, force: true });
+  else window.scrollTo(0, top);
+}
+
+// Gentle start and settle, so hand-offs read as one continuous motion.
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const GLIDE_DURATION = 1.1; // seconds
+
+/**
+ * Animated hand-off scroll used by the hero in both directions. While it
+ * runs, Lenis ignores wheel input so trackpad momentum can't fight it.
+ */
+export function glidePageTo(top: number, onComplete?: () => void): void {
   if (lenis && !locked) {
-    lenis.scrollTo(top, { immediate: !smooth, force: true });
+    lenis.scrollTo(top, {
+      duration: GLIDE_DURATION,
+      easing: easeInOutCubic,
+      lock: true,
+      force: true,
+      onComplete: () => onComplete?.(),
+    });
   } else {
-    window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    window.scrollTo({ top, behavior: 'smooth' });
+    if (onComplete) setTimeout(onComplete, GLIDE_DURATION * 1000);
   }
 }

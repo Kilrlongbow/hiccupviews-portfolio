@@ -12,7 +12,7 @@ import {
 import { sphereImages } from '../data/sphereImages';
 import { heroSlides } from '../data/heroSlides';
 import Lightbox from './Lightbox';
-import { isAtPageTop, lockScroll, scrollPageTo, unlockScroll } from '../lib/scrollLock';
+import { glidePageTo, lockScroll, scrollPageTo, unlockScroll } from '../lib/scrollLock';
 
 type Phase = 'scatter' | 'line' | 'circle';
 
@@ -286,6 +286,7 @@ export default function ScrollHero() {
   const engagedRef = useRef(false);
   const scrollRef = useRef(0);
   const lightboxOpenRef = useRef(false);
+  const glidingRef = useRef(false); // page hand-off glide in progress
 
   // Mobile shows fewer photos so the circle/arc isn't crowded on small screens.
   const images = useMemo(
@@ -419,12 +420,16 @@ export default function ScrollHero() {
   useEffect(() => {
     if (reducedMotion) return;
 
+    const heroHeight = () => containerRef.current?.offsetHeight ?? window.innerHeight;
+
     const releaseDown = () => {
       engagedRef.current = false;
       setEngaged(false);
       unlockScroll();
-      const h = containerRef.current?.offsetHeight ?? window.innerHeight;
-      scrollPageTo(h, true);
+      glidingRef.current = true;
+      glidePageTo(heroHeight(), () => {
+        glidingRef.current = false;
+      });
     };
 
     const reengage = () => {
@@ -432,6 +437,16 @@ export default function ScrollHero() {
       setEngaged(true);
       scrollPageTo(0);
       lockScroll();
+    };
+
+    // Mirror of releaseDown: glide the page back up to the hero, then hand
+    // input back to it (it resumes where it was left).
+    const returnUp = () => {
+      glidingRef.current = true;
+      glidePageTo(0, () => {
+        glidingRef.current = false;
+        reengage();
+      });
     };
 
     const advance = (delta: number) => {
@@ -447,10 +462,16 @@ export default function ScrollHero() {
 
     const onWheel = (e: WheelEvent) => {
       if (lightboxOpenRef.current) return; // lightbox owns input while open
+      if (glidingRef.current) {
+        e.preventDefault(); // a hand-off glide is running; let it finish
+        return;
+      }
       if (!engagedRef.current) {
-        if (e.deltaY < 0 && isAtPageTop()) {
-          reengage();
+        // Scrolling up with any part of the hero in view glides back to it.
+        if (e.deltaY < 0 && window.scrollY <= heroHeight()) {
           e.preventDefault();
+          if (window.scrollY <= 0) reengage();
+          else returnUp();
         }
         return;
       }
@@ -500,7 +521,7 @@ export default function ScrollHero() {
       const delta = touchY - y;
       touchY = y;
       if (!engagedRef.current) {
-        if (delta < 0 && isAtPageTop()) {
+        if (delta < 0 && window.scrollY <= 0) {
           reengage();
           e.preventDefault();
         }
@@ -562,8 +583,10 @@ export default function ScrollHero() {
     engagedRef.current = false;
     setEngaged(false);
     unlockScroll();
-    const h = containerRef.current?.offsetHeight ?? window.innerHeight;
-    scrollPageTo(h, true);
+    glidingRef.current = true;
+    glidePageTo(containerRef.current?.offsetHeight ?? window.innerHeight, () => {
+      glidingRef.current = false;
+    });
   };
 
   /* --- lightbox: keep ref in sync; re-assert scroll lock on close while engaged --- */
