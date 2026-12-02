@@ -52,7 +52,9 @@ export default function About() {
       <header className="page-header" aria-label="About header">
         <div className="container">
           <p className="section-label">About</p>
-          <h1>Hiccupviews</h1>
+          <h1 className="about-logo-heading">
+            <img src="/logo.png" alt="Hiccupviews" className="about-logo" />
+          </h1>
           <div className="divider divider--center"></div>
           <p>Capturing people, moments and experiences from a different perspective.</p>
         </div>
@@ -189,6 +191,13 @@ export default function About() {
               </p>
             </div>
 
+            <img
+              src="/logo.png"
+              alt=""
+              aria-hidden="true"
+              className="about-signature reveal reveal-delay-3"
+            />
+
             <div className="about-social-links reveal reveal-delay-3">
               <a href="#" className="about-social-link" aria-label="Instagram">
                 <svg viewBox="0 0 24 24">
@@ -213,6 +222,12 @@ export default function About() {
       {/* Closing finale + CTA */}
       <section className="about-cta about-finale" aria-label="Closing">
         <div className="about-cta-content container">
+          <img
+            src="/logo-icon.png"
+            alt=""
+            aria-hidden="true"
+            className="about-finale-mark reveal"
+          />
           <div className="about-finale-lines">
             <ScrollAssembleText text="Different people." />
             <ScrollAssembleText text="Different experiences." />

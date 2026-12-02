@@ -2,6 +2,36 @@
    ABOUT PAGE
    ============================================ */
 
+/* ---- Logo ---- */
+
+.about-logo-heading {
+  margin: 0;
+  line-height: 0;
+}
+
+.about-logo {
+  display: block;
+  width: clamp(220px, 34vw, 440px);
+  height: auto;
+  margin-inline: auto;
+}
+
+/* Logo as a hand-signed sign-off under the bio */
+.about-signature {
+  width: clamp(140px, 16vw, 190px);
+  height: auto;
+  margin-top: 0.5rem;
+  opacity: 0.85;
+}
+
+/* Small round mark above the closing lines */
+.about-finale-mark {
+  display: block;
+  width: 44px;
+  height: auto;
+  margin: 0 auto 2rem;
+}
+
 /* ---- Story section ---- */
 
 .about-story {

@@ -86,6 +86,19 @@
   width: min(90vw, 520px);
   max-width: 100%;
   text-align: center;
+  /* every child shares one cell: the hidden sizers set the height, the
+     visible chapter sits at the bottom, right above the arc */
+  display: grid;
+}
+
+.scroll-hero-info-sizer,
+.scroll-hero-info-slide {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+
+.scroll-hero-info-sizer {
+  visibility: hidden;
 }
 
 .scroll-hero-info-label {

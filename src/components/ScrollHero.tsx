@@ -93,6 +93,8 @@ interface Size {
 const LOGO_ASPECT = 388 / 739;
 const LOGO_HINT_BLOCK = 40;
 const LOGO_MAX_WIDTH = 560;
+// Minimum breathing room above and below the logo once it docks over the text.
+const LOGO_DOCK_PAD = 24;
 // Breathing room between the ring of cards and the logo / info text.
 const RING_GAP = 16;
 const INFO_GAP = 20;
@@ -371,24 +373,25 @@ export default function ScrollHero() {
   const mouseX = useMotionValue(0);
   const smoothMouseX = useSpring(mouseX, { stiffness: 50, damping: 25 });
 
-  // Logo + info opacity tied to morph. On mobile the centered logo fades out
-  // almost immediately once scrolling starts (tighter range).
-  // On mobile the logo stays and glides up into the gap between header and info text.
+  // As the arc forms, the logo stays visible and glides up into the gap
+  // between the header and the chapter text, shrinking just enough to fit.
+  // `infoHeight` is the tallest chapter's height (see the sizer in the info
+  // block), so the logo holds still while the chapters change.
   const infoRef = useRef<HTMLDivElement>(null);
   const [infoHeight, setInfoHeight] = useState(0);
-  const logoOpacity = useTransform(smoothMorph, (m) =>
-    isMobileView ? 1 : 1 - clamp(m / 0.4, 0, 1),
-  );
-  const logoY = useTransform(smoothMorph, (m) => {
-    if (!isMobileView) return lerp(0, -20, clamp(m / 0.4, 0, 1));
-    if (!containerSize.height) return 0;
+  const logoDock = useMemo(() => {
+    if (!containerSize.height) return { dy: 0, scale: 1 };
     const logoH = logoWidthFor(containerSize) * LOGO_ASPECT;
     const textTop = arcTopFor(containerSize) - INFO_GAP - infoHeight;
-    const targetCenter = Math.max(NAV_HEIGHT + logoH / 2, (NAV_HEIGHT + textTop) / 2);
+    const gap = textTop - NAV_HEIGHT;
+    const scale = logoH > 0 ? clamp((gap - 2 * LOGO_DOCK_PAD) / logoH, 0.3, 1) : 1;
+    const targetCenter = NAV_HEIGHT + gap / 2;
     // At rest the logo sits half a hint-block above the stage centre.
     const restCenter = containerSize.height / 2 - LOGO_HINT_BLOCK / 2;
-    return lerp(0, targetCenter - restCenter, clamp(m, 0, 1));
-  });
+    return { dy: targetCenter - restCenter, scale };
+  }, [containerSize, infoHeight]);
+  const logoY = useTransform(smoothMorph, (m) => lerp(0, logoDock.dy, clamp(m, 0, 1)));
+  const logoScale = useTransform(smoothMorph, (m) => lerp(1, logoDock.scale, clamp(m, 0, 1)));
   const hintOpacity = useTransform(smoothMorph, [0, 0.3], [1, 0]);
   const contentOpacity = useTransform(smoothMorph, [0.75, 1], [0, 1]);
   const contentY = useTransform(smoothMorph, [0.75, 1], [20, 0]);
@@ -656,19 +659,19 @@ export default function ScrollHero() {
   return (
     <section ref={containerRef} className="scroll-hero" aria-label="Hero">
       <div className="scroll-hero-stage">
-        {/* Intro: logo (fades out as the arc forms) */}
+        {/* Intro: logo (docks above the chapter text as the arc forms) */}
         <motion.div
           className="scroll-hero-intro"
           initial={{ opacity: 0 }}
           animate={{ opacity: phase === 'circle' ? 1 : 0 }}
           transition={{ duration: 1 }}
         >
-          <motion.div style={{ opacity: logoOpacity, y: logoY }} className="scroll-hero-intro-inner">
-            <img
+          <motion.div style={{ y: logoY }} className="scroll-hero-intro-inner">
+            <motion.img
               src="/logo.png"
               alt="Hiccupviews"
               className="scroll-hero-logo"
-              style={logoWidth ? { width: logoWidth } : undefined}
+              style={logoWidth ? { width: logoWidth, scale: logoScale } : { scale: logoScale }}
             />
             <motion.p className="scroll-hero-hint" style={{ opacity: hintOpacity }}>
               Scroll to explore
@@ -686,9 +689,19 @@ export default function ScrollHero() {
             ref={infoRef}
             className="scroll-hero-info-inner"
           >
+            {/* Invisible copies of every chapter, stacked in the same grid cell, so
+                the block is always as tall as the longest one. */}
+            {heroSlides.map((s, i) => (
+              <div key={`sizer-${i}`} className="scroll-hero-info-sizer" aria-hidden="true">
+                <p className="scroll-hero-info-label">00 / 00 {s.label}</p>
+                <p className="scroll-hero-info-title">{s.title}</p>
+                <p className="scroll-hero-info-text">{s.text}</p>
+              </div>
+            ))}
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeStep}
+                className="scroll-hero-info-slide"
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -12 }}
