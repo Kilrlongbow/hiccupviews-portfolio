@@ -51,10 +51,6 @@ export default function Album() {
               <div className="album-stat-value">{album.count}</div>
               <div className="album-stat-label">Photos</div>
             </div>
-            <div className="album-stat">
-              <div className="album-stat-value">2026</div>
-              <div className="album-stat-label">Year</div>
-            </div>
           </div>
         </div>
       </div>

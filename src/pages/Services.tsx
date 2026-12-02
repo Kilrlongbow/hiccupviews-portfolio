@@ -51,8 +51,7 @@ export default function Services() {
           <h1>Services</h1>
           <div className="divider divider--center"></div>
           <p>
-            From intimate portrait sessions to full-scale event coverage, we bring the same
-            creative eye to every assignment.
+            Capturing people, moments and experiences from a different perspective.
           </p>
         </div>
       </header>

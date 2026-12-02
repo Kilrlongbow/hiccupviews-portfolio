@@ -193,3 +193,226 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================
+   STORY CHAPTERS
+   ============================================ */
+
+.about-lead {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.4vw, 2.1rem) !important;
+  font-weight: 300;
+  line-height: 1.35 !important;
+  color: var(--off-white) !important;
+}
+
+/* Parallax photo frame (ParallaxImage) */
+.parallax-frame {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.parallax-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.about-chapter {
+  padding-block: var(--section-pad);
+  overflow-x: clip;
+}
+
+.about-chapter-mark {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.about-chapter-mark .section-label { margin: 0; }
+
+.about-chapter-num {
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 300;
+  font-style: italic;
+  line-height: 1;
+  color: var(--accent);
+  opacity: 0.55;
+}
+
+/* Chapter 01: perspective */
+.about-perspective {
+  background: var(--surface);
+}
+
+.about-perspective-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: clamp(2.5rem, 6vw, 6rem);
+  align-items: center;
+}
+
+.about-statement {
+  font-family: var(--font-serif);
+  font-size: clamp(1.7rem, 3.2vw, 2.9rem);
+  font-weight: 300;
+  line-height: 1.3;
+  color: var(--off-white);
+  max-width: none;
+}
+
+.about-statement em {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.about-details {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+  max-width: 460px;
+}
+
+.about-detail {
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+
+.about-detail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.35);
+  transition: filter 0.6s var(--ease), transform 0.8s var(--ease);
+}
+
+.about-detail:hover img {
+  filter: none;
+  transform: scale(1.06);
+}
+
+.about-perspective-img {
+  aspect-ratio: 4 / 5;
+  width: 100%;
+}
+
+/* Chapters 02 & 03: portraits / events */
+.about-split-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2.5rem, 6vw, 6rem);
+  align-items: center;
+}
+
+.about-split--reverse .about-split-img { order: 2; }
+
+.about-split-img {
+  aspect-ratio: 4 / 5;
+  width: 100%;
+}
+
+.about-split-lead {
+  font-size: clamp(1.8rem, 3.2vw, 2.8rem);
+  line-height: 1.2;
+  color: var(--off-white);
+}
+
+.about-split-text p {
+  font-size: 1.05rem;
+  line-height: 1.85;
+  color: var(--neutral-lt);
+  max-width: 440px;
+}
+
+.about-split-links {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-top: 2.5rem;
+}
+
+.about-text-link {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--duration) var(--ease);
+}
+
+.about-text-link:hover { border-color: var(--accent); }
+
+/* How I work */
+.about-values-band {
+  padding-block: clamp(3rem, 6vw, 5rem);
+  border-top: 1px solid rgba(10, 10, 10, 0.08);
+}
+
+.about-values-band .about-values {
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 1.5rem;
+}
+
+/* Closing finale */
+.about-finale {
+  padding-block: clamp(6rem, 14vw, 12rem);
+}
+
+.about-finale-lines h2 {
+  font-size: clamp(2.2rem, 6vw, 5.5rem);
+  line-height: 1.1;
+  margin: 0;
+  color: var(--off-white);
+}
+
+.about-finale-lines .about-finale-accent {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.about-cta .about-finale-sub {
+  font-family: var(--font-serif);
+  font-size: clamp(1.2rem, 2vw, 1.6rem);
+  font-style: italic;
+  color: var(--neutral-lt);
+  max-width: 520px;
+  margin-top: 2.5rem;
+}
+
+.about-finale-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1100px) {
+  .about-values-band .about-values { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 900px) {
+  .about-perspective-grid,
+  .about-split-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .about-perspective-img,
+  .about-split-img {
+    aspect-ratio: 4 / 3.6;
+  }
+
+  .about-split--reverse .about-split-img { order: 0; }
+
+  .about-details { max-width: none; }
+}
+
+@media (max-width: 560px) {
+  .about-values-band .about-values { grid-template-columns: 1fr; }
+}

@@ -10,6 +10,7 @@ import {
   type MotionValue,
 } from 'framer-motion';
 import { sphereImages } from '../data/sphereImages';
+import { eventPhotos, portraitPhotos } from '../data/generatedPhotos';
 import { heroSlides } from '../data/heroSlides';
 import Lightbox from './Lightbox';
 import { glidePageTo, lockScroll, scrollPageTo, unlockScroll } from '../lib/scrollLock';
@@ -35,7 +36,39 @@ const TOUCH_GAIN = 1.6;
 const FLING_DECAY = 0.95;
 // Fixed site header height (nav.css: 38px logo + 1.5rem padding top/bottom).
 const NAV_HEIGHT = 86;
-const MAX_SCROLL = 3000; // virtual scroll range (wheel/touch delta accumulated)
+// Virtual scroll range (wheel/touch delta accumulated): 600 for the circle ->
+// arc morph, then SLIDE_SCROLL per story chapter so each one has time to be read.
+const SLIDE_SCROLL = 450;
+const MAX_SCROLL = 600 + heroSlides.length * SLIDE_SCROLL;
+// Labels printed on the backs of the photo cards.
+const CARD_LABELS = ['Events', 'Portraits'];
+
+type HeroImage = { id: string; src: string; full?: string; alt: string; label: string };
+
+// Desktop: extra portfolio photos that only join once the ring opens into the
+// arc, so the arc keeps sliding through fresh photos for every story chapter
+// and is still full at the last one. Portraits and events alternate; photos
+// already in the ring are skipped.
+const DESKTOP_EXTRA_COUNT = 24;
+const photoId = (src: string) => src.split('/').pop()!.replace(/-(grid|thumb|full)\.jpg$/, '');
+const ringIds = new Set(sphereImages.map((img) => img.id));
+const ARC_EXTRA_IMAGES: HeroImage[] = (() => {
+  const toHero = (label: string) => (p: { src: string; full: string; alt: string }) => ({
+    id: `extra-${photoId(p.src)}`,
+    src: p.src,
+    full: p.full,
+    alt: p.alt,
+    label,
+  });
+  const portraits = portraitPhotos.filter((p) => !ringIds.has(photoId(p.src))).map(toHero('Portraits'));
+  const events = eventPhotos.filter((p) => !ringIds.has(photoId(p.src))).map(toHero('Events'));
+  const mixed: HeroImage[] = [];
+  for (let i = 0; i < Math.max(portraits.length, events.length); i++) {
+    if (portraits[i]) mixed.push(portraits[i]);
+    if (events[i]) mixed.push(events[i]);
+  }
+  return mixed.slice(0, DESKTOP_EXTRA_COUNT);
+})();
 
 const IMG_WIDTH = 64;
 const IMG_HEIGHT = 86;
@@ -109,10 +142,13 @@ function arcTopFor(size: Size) {
 /**
  * Pure layout for card `i`. `intro` runs 0 (scatter) -> 1 (line) -> 2 (circle);
  * once at 2, `morph` blends circle -> bottom arc and `progress` (0-1) slides the arc.
+ * Cards with i >= ringCount are arc-only extras: hidden under a ring card until
+ * the arc forms, then they fade in and slide along with the rest.
  */
 function computeTarget(
   i: number,
   total: number,
+  ringCount: number,
   size: Size,
   scatter: Target,
   intro: number,
@@ -120,8 +156,16 @@ function computeTarget(
   progress: number,
   parallax: number,
 ): Target {
+  const isExtra = i >= ringCount;
+  const ringIndex = i % ringCount; // extras hide underneath this ring card
   const spacing = 70;
-  const line: Target = { x: i * spacing - (total * spacing) / 2, y: 0, rotation: 0, scale: 1, opacity: 1 };
+  const line: Target = {
+    x: ringIndex * spacing - (ringCount * spacing) / 2,
+    y: 0,
+    rotation: 0,
+    scale: 1,
+    opacity: isExtra ? 0 : 1,
+  };
 
   if (intro <= 1) {
     const t = clamp(intro, 0, 1);
@@ -133,10 +177,11 @@ function computeTarget(
       opacity: lerp(scatter.opacity, line.opacity, t),
     };
   }
+  const m = clamp(morph, 0, 1);
 
   // Circle
   const circleRadius = circleRadiusFor(size);
-  const circleAngle = (i / total) * 360;
+  const circleAngle = (ringIndex / ringCount) * 360;
   const circleRad = (circleAngle * Math.PI) / 180;
   const circleRotation = normalizeAngle(circleAngle + 90);
 
@@ -151,21 +196,23 @@ function computeTarget(
     const travel = Math.max(0, strip - 2 * halfView);
     arcAngle = -90 - halfView + i * MOBILE_ARC_STEP - progress * travel;
   } else {
+    // The first ringCount cards fill the arc at progress 0; the strip then
+    // slides so the last ringCount cards fill it at progress 1.
     const startAngle = -90 - spreadAngle / 2;
-    const step = spreadAngle / (total - 1);
-    arcAngle = startAngle + i * step - progress * spreadAngle * 0.8;
+    const step = spreadAngle / (ringCount - 1);
+    const travel = Math.max(step * (total - ringCount), spreadAngle * 0.8);
+    arcAngle = startAngle + i * step - progress * travel;
   }
   const arcRad = (arcAngle * Math.PI) / 180;
   // Take the shortest way round from the circle's rotation to the arc's.
   const arcRotation = circleRotation + normalizeAngle(arcAngle + 90 - circleRotation);
 
-  const m = clamp(morph, 0, 1);
   const shaped: Target = {
     x: lerp(Math.cos(circleRad) * circleRadius, Math.cos(arcRad) * arcRadius + parallax, m),
     y: lerp(Math.sin(circleRad) * circleRadius, Math.sin(arcRad) * arcRadius + arcCenterY, m),
     rotation: lerp(circleRotation, arcRotation, m),
     scale: lerp(circleScaleFor(size), arcScale, m),
-    opacity: 1,
+    opacity: isExtra ? clamp((m - 0.4) / 0.6, 0, 1) : 1,
   };
 
   const t = clamp(intro - 1, 0, 1);
@@ -174,7 +221,7 @@ function computeTarget(
     y: lerp(line.y, shaped.y, t),
     rotation: lerp(line.rotation, shaped.rotation, t),
     scale: lerp(line.scale, shaped.scale, t),
-    opacity: 1,
+    opacity: isExtra ? (t < 1 ? 0 : shaped.opacity) : 1,
   };
 }
 
@@ -199,6 +246,8 @@ function FlipCard({
   const rotate = useTransform(layout, (t) => t.rotation);
   const scale = useTransform(layout, (t) => t.scale);
   const opacity = useTransform(layout, (t) => t.opacity);
+  // Hidden extras must not catch hovers/clicks meant for the ring card beneath.
+  const pointerEvents = useTransform(layout, (t) => (t.opacity < 0.5 ? 'none' : 'auto'));
 
   return (
     <motion.div
@@ -212,6 +261,7 @@ function FlipCard({
         rotate,
         scale,
         opacity,
+        pointerEvents,
       }}
       className="scroll-hero-card group"
       onClick={onClick}
@@ -240,6 +290,7 @@ function FlipCard({
 function HeroCard({
   index,
   total,
+  ringCount,
   size,
   scatter,
   intro,
@@ -250,6 +301,7 @@ function HeroCard({
 }: {
   index: number;
   total: number;
+  ringCount: number;
   size: Size;
   scatter: Target;
   intro: MotionValue<number>;
@@ -264,7 +316,7 @@ function HeroCard({
   const layout = useTransform(
     [intro, morph, rotate, parallax],
     ([introV, morphV, rotateV, parallaxV]: number[]) =>
-      computeTarget(index, total, size, scatter, introV, morphV, clamp(rotateV / 360, 0, 1), parallaxV),
+      computeTarget(index, total, ringCount, size, scatter, introV, morphV, clamp(rotateV / 360, 0, 1), parallaxV),
   );
   return <FlipCard {...card} layout={layout} />;
 }
@@ -278,7 +330,6 @@ export default function ScrollHero() {
   const [containerSize, setContainerSize] = useState<Size>({ width: 0, height: 0 });
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isMobileView, setIsMobileView] = useState(false);
-  const [engaged, setEngaged] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -289,10 +340,20 @@ export default function ScrollHero() {
   const glidingRef = useRef(false); // page hand-off glide in progress
 
   // Mobile shows fewer photos so the circle/arc isn't crowded on small screens.
-  const images = useMemo(
-    () => (isMobileView ? sphereImages.slice(0, MOBILE_IMAGE_COUNT) : sphereImages),
+  // Ring photos (the intro circle), plus arc-only extras on desktop.
+  const ringImages = useMemo<HeroImage[]>(
+    () =>
+      (isMobileView ? sphereImages.slice(0, MOBILE_IMAGE_COUNT) : sphereImages).map((img, i) => ({
+        ...img,
+        label: CARD_LABELS[i % CARD_LABELS.length],
+      })),
     [isMobileView],
   );
+  const images = useMemo(
+    () => (isMobileView ? ringImages : [...ringImages, ...ARC_EXTRA_IMAGES]),
+    [isMobileView, ringImages],
+  );
+  const ringCount = ringImages.length;
   const total = images.length;
 
   // Intro timeline: 0 = scatter, 1 = line, 2 = circle.
@@ -352,7 +413,6 @@ export default function ScrollHero() {
     }
     scrollPageTo(0);
     engagedRef.current = true;
-    setEngaged(true);
     lockScroll();
     const toLine = animate(intro, 1, { delay: 0.5, duration: 1.6, ease: INTRO_EASE });
     let toCircle: ReturnType<typeof animate> | undefined;
@@ -424,7 +484,6 @@ export default function ScrollHero() {
 
     const releaseDown = () => {
       engagedRef.current = false;
-      setEngaged(false);
       unlockScroll();
       glidingRef.current = true;
       glidePageTo(heroHeight(), () => {
@@ -434,7 +493,6 @@ export default function ScrollHero() {
 
     const reengage = () => {
       engagedRef.current = true;
-      setEngaged(true);
       scrollPageTo(0);
       lockScroll();
     };
@@ -579,16 +637,6 @@ export default function ScrollHero() {
   const slide = heroSlides[activeStep];
   const logoWidth = containerSize.width ? logoWidthFor(containerSize) : 0;
 
-  const skip = () => {
-    engagedRef.current = false;
-    setEngaged(false);
-    unlockScroll();
-    glidingRef.current = true;
-    glidePageTo(containerRef.current?.offsetHeight ?? window.innerHeight, () => {
-      glidingRef.current = false;
-    });
-  };
-
   /* --- lightbox: keep ref in sync; re-assert scroll lock on close while engaged --- */
   useEffect(() => {
     const open = lightboxIndex !== null;
@@ -646,7 +694,12 @@ export default function ScrollHero() {
                 exit={{ opacity: 0, y: -12 }}
                 transition={{ duration: 0.4 }}
               >
-                <p className="scroll-hero-info-label">{slide.label}</p>
+                <p className="scroll-hero-info-label">
+                  <span className="scroll-hero-info-step">
+                    {String(activeStep + 1).padStart(2, '0')} / {String(heroSlides.length).padStart(2, '0')}
+                  </span>
+                  {slide.label}
+                </p>
                 <h1 className="scroll-hero-info-title">{slide.title}</h1>
                 <p className="scroll-hero-info-text">{slide.text}</p>
               </motion.div>
@@ -661,6 +714,7 @@ export default function ScrollHero() {
               key={img.id}
               index={i}
               total={total}
+              ringCount={ringCount}
               size={containerSize}
               scatter={scatterPositions[i]}
               intro={intro}
@@ -669,18 +723,12 @@ export default function ScrollHero() {
               parallax={smoothMouseX}
               src={img.src}
               alt={img.alt}
-              label={heroSlides[i % heroSlides.length].label}
+              label={img.label}
               onClick={() => setLightboxIndex(i)}
             />
           ))}
         </div>
       </div>
-
-      {engaged && (
-        <button type="button" className="scroll-hero-skip" onClick={skip}>
-          Skip ↓
-        </button>
-      )}
 
       <Lightbox
         photos={lightboxPhotos}

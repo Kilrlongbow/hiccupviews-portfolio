@@ -5,7 +5,7 @@ import ScrollAssembleText from '../components/ScrollAssembleText';
 const SERVICES = [
   {
     title: 'Events',
-    desc: 'Concerts, parties, cultural gatherings',
+    desc: 'From the energy of a crowd to the quieter, more intimate moments in between.',
     icon: (
       <>
         <circle cx="12" cy="12" r="10" />
@@ -15,7 +15,7 @@ const SERVICES = [
   },
   {
     title: 'Portraits',
-    desc: 'Individual & editorial portraits',
+    desc: 'More than just a photograph of someone.',
     icon: (
       <>
         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -128,7 +128,7 @@ export default function Home() {
             className="reveal reveal-delay-2"
             style={{ maxWidth: 440, marginInline: 'auto', marginBottom: '2.5rem' }}
           >
-            Whether it's an intimate portrait or a room full of people, we're here to capture it.
+            Every moment has a story worth capturing.
           </p>
           <div
             className="reveal reveal-delay-3"

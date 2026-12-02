@@ -98,6 +98,11 @@
   margin-bottom: 0.6rem;
 }
 
+.scroll-hero-info-step {
+  color: var(--neutral);
+  margin-right: 0.9em;
+}
+
 .scroll-hero-info-title {
   font-family: var(--font-serif);
   font-weight: 300;
@@ -187,31 +192,5 @@
   text-transform: uppercase;
   color: var(--white);
   text-align: center;
-}
-
-/* Skip control */
-.scroll-hero-skip {
-  position: absolute;
-  bottom: 1.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  background: transparent;
-  border: 1px solid rgba(10, 10, 10, 0.2);
-  padding: 0.5rem 1.4rem;
-  font-family: var(--font-sans);
-  font-size: 0.65rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--neutral);
-  cursor: pointer;
-  transition: all var(--duration) var(--ease);
-}
-
-.scroll-hero-skip:hover {
-  background: var(--black);
-  border-color: var(--black);
-  color: var(--white);
 }
 
